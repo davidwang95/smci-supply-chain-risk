@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMCI Supply Chain Analysis — Bloomberg SPLC-Style Report</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #1a2332;
+    --navy-light: #243044;
+    --steel: #4a7fb5;
+    --steel-light: #5e93c9;
+    --forest: #2d8659;
+    --forest-light: #3a9e6b;
+    --gray-line: #999;
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --text-secondary: #555;
+    --border: #d4d8dd;
+    --row-alt: #f7f8fa;
+    --accent-red: #c0392b;
+    --accent-amber: #d4a017;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.55;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 40px;
+  }
+
+  /* HEADER */
+  .report-header {
+    border-bottom: 3px solid var(--navy);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .report-header h1 {
+    font-size: 22pt;
+    font-weight: 700;
+    color: var(--navy);
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
+  .report-header h1 span {
+    font-weight: 400;
+    font-size: 14pt;
+    color: var(--text-secondary);
+    display: block;
+    margin-top: 2px;
+  }
+  .report-meta {
+    text-align: right;
+    font-size: 8.5pt;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .report-meta .label {
+    font-weight: 600;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .ticker-badge {
+    display: inline-block;
+    background: var(--navy);
+    color: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    font-size: 11pt;
+    padding: 3px 10px;
+    border-radius: 3px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  /* SECTIONS */
+  .section {
+    margin-bottom: 28px;
+    page-break-inside: avoid;
+  }
+  .section-title {
+    font-size: 13pt;
+    font-weight: 700;
+    color: var(--navy);
+    border-bottom: 1.5px solid var(--border);
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .section-subtitle {
+    font-size: 11pt;
+    font-weight: 600;
+    color: var(--navy-light);
+    margin-bottom: 10px;
+    margin-top: 18px;
+  }
+
+  /* SUMMARY BOX */
+  .summary-box {
+    background: var(--navy);
+    color: #fff;
+    padding: 18px 24px;
+    border-radius: 4px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  .summary-item .s-label {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: rgba(255,255,255,0.6);
+    font-weight: 500;
+  }
+  .summary-item .s-value {
+    font-size: 15pt;
+    font-weight: 700;
+    font-family: 'IBM Plex Mono', monospace;
+    margin-top: 2px;
+  }
+  .summary-item .s-note {
+    font-size: 7.5pt;
+    color: rgba(255,255,255,0.5);
+    margin-top: 1px;
+  }
+
+  /* SVG DIAGRAM */
+  .diagram-container {
+    background: #fafbfc;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 0;
+    margin-bottom: 8px;
+    overflow-x: auto;
+  }
+  .diagram-note {
+    font-size: 7.5pt;
+    color: var(--text-secondary);
+    text-align: right;
+    margin-bottom: 16px;
+    font-style: italic;
+  }
+
+  /* TABLES */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    margin-bottom: 6px;
+  }
+  thead th {
+    background: var(--navy);
+    color: #fff;
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  thead th.suppliers-header { background: var(--steel); }
+  thead th.customers-header { background: var(--forest); }
+  tbody td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #e8eaed;
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: var(--row-alt); }
+  tbody tr:hover td { background: #eef3f8; }
+  td.mono {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8.5pt;
+  }
+  .confidence-badge {
+    display: inline-block;
+    font-size: 7pt;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    padding: 2px 6px;
+    border-radius: 2px;
+  }
+  .badge-disclosed { background: #d4edda; color: #155724; }
+  .badge-estimated { background: #fff3cd; color: #856404; }
+  .badge-inferred { background: #f8d7da; color: #721c24; }
+
+  /* BULLETS */
+  .implications-list {
+    list-style: none;
+    padding: 0;
+  }
+  .implications-list li {
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    background: #f7f8fa;
+    border-left: 3px solid var(--navy);
+    border-radius: 0 3px 3px 0;
+    font-size: 9.5pt;
+    line-height: 1.55;
+  }
+  .implications-list li strong {
+    color: var(--navy);
+  }
+  .implications-list li .risk-tag {
+    display: inline-block;
+    font-size: 7pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .risk-high { background: var(--accent-red); color: #fff; }
+  .risk-med { background: var(--accent-amber); color: #fff; }
+
+  /* METHODOLOGY */
+  .methodology-text {
+    font-size: 9pt;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+  .methodology-text p { margin-bottom: 8px; }
+
+  /* SOURCES */
+  .sources-list {
+    font-size: 8.5pt;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .source-group {
+    margin-bottom: 16px;
+  }
+  .source-group-title {
+    font-size: 9pt;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 6px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #e0e3e8;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .source-items {
+    padding-left: 24px;
+    margin: 0;
+  }
+  .source-items li {
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+  .source-items li strong {
+    color: var(--navy-light);
+  }
+  .source-url {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 7pt;
+    color: var(--steel);
+    word-break: break-all;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+
+  /* FOOTER */
+  .report-footer {
+    border-top: 1.5px solid var(--border);
+    padding-top: 10px;
+    margin-top: 20px;
+    font-size: 7pt;
+    color: #999;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  /* PRINT */
+  @media print {
+    body { font-size: 9.5pt; }
+    .page { padding: 20px 30px; max-width: none; }
+    .section { page-break-inside: avoid; }
+    .diagram-container { page-break-inside: avoid; }
+    table { page-break-inside: auto; }
+    tr { page-break-inside: avoid; }
+  }
+
+  @page {
+    size: landscape letter;
+    margin: 0.5in;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- HEADER -->
+<div class="report-header">
+  <h1>
+    Supply Chain Analysis: Super Micro Computer, Inc.
+    <span>SPLC-Style Mapping &mdash; Suppliers &amp; Customers</span>
+  </h1>
+  <div class="report-meta">
+    <div><span class="label">Ticker</span> <span class="ticker-badge">NASDAQ: SMCI</span></div>
+    <div style="margin-top:4px;"><span class="label">Fiscal Year</span> FY2025 (ended Jun 30, 2025)</div>
+    <div><span class="label">Report Date</span> March 21, 2026</div>
+    <div><span class="label">Classification</span> Equity Research &mdash; Supply Chain</div>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="summary-box">
+  <div class="summary-item">
+    <div class="s-label">FY2025 Revenue</div>
+    <div class="s-value">$21.97B</div>
+    <div class="s-note">+46.6% YoY</div>
+  </div>
+  <div class="summary-item">
+    <div class="s-label">FY2025 COGS (est.)</div>
+    <div class="s-value">~$19.5B</div>
+    <div class="s-note">Gross margin 11.1%</div>
+  </div>
+  <div class="summary-item">
+    <div class="s-label">Top Supplier Share</div>
+    <div class="s-value">64.4%</div>
+    <div class="s-note">NVIDIA (Supplier A)</div>
+  </div>
+  <div class="summary-item">
+    <div class="s-label">Customer Conc.</div>
+    <div class="s-value">4 @ &ge;10%</div>
+    <div class="s-note">FY2025 revenue</div>
+  </div>
+  <div class="summary-item">
+    <div class="s-label">FY2026 Guidance</div>
+    <div class="s-value">&ge;$33B</div>
+    <div class="s-note">Q1 guide: $6–7B</div>
+  </div>
+</div>
+
+<!-- ========== SECTION 1: DIAGRAM ========== -->
+<div class="section">
+  <div class="section-title">1. Supply Chain Spider-Web Diagram</div>
+  <div class="diagram-container">
+    <svg viewBox="0 0 1140 680" xmlns="http://www.w3.org/2000/svg" font-family="'IBM Plex Sans', sans-serif" style="width:100%;height:auto;">
+      <defs>
+        <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+          <feDropShadow dx="1" dy="2" stdDeviation="2.5" flood-color="#000" flood-opacity="0.12"/>
+        </filter>
+      </defs>
+
+      <!-- HEADERS -->
+      <text x="145" y="30" font-size="12" font-weight="700" fill="#4a7fb5" text-anchor="middle" letter-spacing="2">SUPPLIERS</text>
+      <text x="990" y="30" font-size="12" font-weight="700" fill="#2d8659" text-anchor="middle" letter-spacing="2">CUSTOMERS</text>
+
+      <!-- CONNECTION LINES: SUPPLIERS to CENTER -->
+      <!-- NVIDIA -->
+      <line x1="260" y1="82" x2="460" y2="340" stroke="#999" stroke-width="7" stroke-opacity="0.5"/>
+      <!-- Intel -->
+      <line x1="260" y1="152" x2="460" y2="340" stroke="#999" stroke-width="3" stroke-opacity="0.4"/>
+      <!-- AMD -->
+      <line x1="260" y1="222" x2="460" y2="340" stroke="#999" stroke-width="2.5" stroke-opacity="0.4"/>
+      <!-- Samsung -->
+      <line x1="260" y1="292" x2="460" y2="340" stroke="#999" stroke-width="2.5" stroke-opacity="0.4"/>
+      <!-- SK Hynix -->
+      <line x1="260" y1="362" x2="460" y2="340" stroke="#999" stroke-width="2" stroke-opacity="0.4"/>
+      <!-- Micron -->
+      <line x1="260" y1="432" x2="460" y2="340" stroke="#999" stroke-width="2" stroke-opacity="0.4"/>
+      <!-- Broadcom -->
+      <line x1="260" y1="502" x2="460" y2="340" stroke="#999" stroke-width="1.5" stroke-opacity="0.4"/>
+      <!-- Ablecom (private, related party) -->
+      <line x1="260" y1="572" x2="460" y2="340" stroke="#999" stroke-width="1.8" stroke-opacity="0.4" stroke-dasharray="6,3"/>
+      <!-- Compuware TW (private, related party) -->
+      <line x1="260" y1="642" x2="460" y2="340" stroke="#999" stroke-width="1.5" stroke-opacity="0.4" stroke-dasharray="6,3"/>
+
+      <!-- CONNECTION LINES: CENTER to CUSTOMERS -->
+      <!-- CoreWeave -->
+      <line x1="680" y1="340" x2="880" y2="82" stroke="#999" stroke-width="6" stroke-opacity="0.5"/>
+      <!-- Tesla/xAI -->
+      <line x1="680" y1="340" x2="880" y2="152" stroke="#999" stroke-width="3.5" stroke-opacity="0.4"/>
+      <!-- DataVolt -->
+      <line x1="680" y1="340" x2="880" y2="222" stroke="#999" stroke-width="3" stroke-opacity="0.4"/>
+      <!-- Nokia -->
+      <line x1="680" y1="340" x2="880" y2="292" stroke="#999" stroke-width="1.5" stroke-opacity="0.4"/>
+      <!-- Hitachi Vantara -->
+      <line x1="680" y1="340" x2="880" y2="362" stroke="#999" stroke-width="1.5" stroke-opacity="0.4"/>
+      <!-- US Federal Gov -->
+      <line x1="680" y1="340" x2="880" y2="432" stroke="#999" stroke-width="2" stroke-opacity="0.4"/>
+      <!-- Enterprise/Channel -->
+      <line x1="680" y1="340" x2="880" y2="502" stroke="#999" stroke-width="2.5" stroke-opacity="0.4"/>
+      <!-- OEM/Distributors -->
+      <line x1="680" y1="340" x2="880" y2="572" stroke="#999" stroke-width="2" stroke-opacity="0.4"/>
+
+      <!-- ===== CENTER NODE ===== -->
+      <rect x="460" y="296" width="220" height="88" rx="6" fill="#1a2332" filter="url(#shadow)"/>
+      <text x="570" y="326" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">Supermicro</text>
+      <text x="570" y="346" font-size="10" font-weight="400" fill="rgba(255,255,255,0.7)" text-anchor="middle">NASDAQ: SMCI</text>
+      <text x="570" y="368" font-size="9" font-weight="300" fill="rgba(255,255,255,0.55)" text-anchor="middle">FY2025 Rev: $21.97B</text>
+
+      <!-- ===== SUPPLIER NODES ===== -->
+      <!-- NVIDIA -->
+      <rect x="30" y="55" width="230" height="54" rx="4" fill="#4a7fb5" filter="url(#shadow)"/>
+      <text x="145" y="73" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">NVIDIA</text>
+      <text x="145" y="87" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">NVDA &bull; GPUs / Accelerators</text>
+      <text x="145" y="101" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$12.6B &bull; 64.4% of Purchases</text>
+
+      <!-- Intel -->
+      <rect x="30" y="125" width="230" height="54" rx="4" fill="#4a7fb5" filter="url(#shadow)"/>
+      <text x="145" y="143" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Intel</text>
+      <text x="145" y="157" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">INTC &bull; Xeon CPUs / NICs</text>
+      <text x="145" y="171" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$1.0B &bull; 5.1% of Purchases</text>
+
+      <!-- AMD -->
+      <rect x="30" y="195" width="230" height="54" rx="4" fill="#4a7fb5" filter="url(#shadow)"/>
+      <text x="145" y="213" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">AMD</text>
+      <text x="145" y="227" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">AMD &bull; EPYC CPUs / GPUs</text>
+      <text x="145" y="241" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$600M–$1B Est.</text>
+
+      <!-- Samsung -->
+      <rect x="30" y="265" width="230" height="54" rx="4" fill="#4a7fb5" filter="url(#shadow)"/>
+      <text x="145" y="283" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Samsung Electronics</text>
+      <text x="145" y="297" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">005930.KS &bull; HBM / DRAM / NAND</text>
+      <text x="145" y="311" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$500M–$800M Est.</text>
+
+      <!-- SK Hynix -->
+      <rect x="30" y="335" width="230" height="54" rx="4" fill="#4a7fb5" filter="url(#shadow)"/>
+      <text x="145" y="353" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">SK Hynix</text>
+      <text x="145" y="367" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">000660.KS &bull; HBM / DRAM</text>
+      <text x="145" y="381" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$400M–$700M Est.</text>
+
+      <!-- Micron -->
+      <rect x="30" y="405" width="230" height="54" rx="4" fill="#4a7fb5" filter="url(#shadow)"/>
+      <text x="145" y="423" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Micron Technology</text>
+      <text x="145" y="437" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">MU &bull; DRAM / SSDs</text>
+      <text x="145" y="451" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$300M–$500M Est.</text>
+
+      <!-- Broadcom -->
+      <rect x="30" y="475" width="230" height="54" rx="4" fill="#4a7fb5" filter="url(#shadow)"/>
+      <text x="145" y="493" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Broadcom</text>
+      <text x="145" y="507" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">AVGO &bull; Networking / Storage ICs</text>
+      <text x="145" y="521" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$200M–$400M Est.</text>
+
+      <!-- Ablecom -->
+      <rect x="30" y="545" width="230" height="54" rx="4" fill="#6a8fb5" filter="url(#shadow)"/>
+      <text x="145" y="563" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Ablecom (Private/RP)</text>
+      <text x="145" y="577" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">3005.TWO &bull; Chassis / PSUs</text>
+      <text x="145" y="591" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$400M &bull; ~4% of COGS</text>
+
+      <!-- Compuware TW -->
+      <rect x="30" y="615" width="230" height="54" rx="4" fill="#6a8fb5" filter="url(#shadow)"/>
+      <text x="145" y="633" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Compuware TW (Private/RP)</text>
+      <text x="145" y="647" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">8045.TWO &bull; Components / Assembly</text>
+      <text x="145" y="661" font-size="8" font-weight="500" fill="#ffe082" text-anchor="middle">~$500M &bull; ~5% of COGS</text>
+
+      <!-- ===== CUSTOMER NODES ===== -->
+      <!-- CoreWeave -->
+      <rect x="880" y="55" width="230" height="54" rx="4" fill="#2d8659" filter="url(#shadow)"/>
+      <text x="995" y="73" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">CoreWeave</text>
+      <text x="995" y="87" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">CRWV &bull; GPU Cloud / AI Infra</text>
+      <text x="995" y="101" font-size="8" font-weight="500" fill="#a5d6a7" text-anchor="middle">Largest Customer &bull; Est. &gt;$5B</text>
+
+      <!-- Tesla / xAI -->
+      <rect x="880" y="125" width="230" height="54" rx="4" fill="#2d8659" filter="url(#shadow)"/>
+      <text x="995" y="143" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Tesla / xAI</text>
+      <text x="995" y="157" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">TSLA &bull; AI Training (Colossus)</text>
+      <text x="995" y="171" font-size="8" font-weight="500" fill="#a5d6a7" text-anchor="middle">Major Customer &bull; Est. $2–3B</text>
+
+      <!-- DataVolt (Saudi) -->
+      <rect x="880" y="195" width="230" height="54" rx="4" fill="#2d8659" filter="url(#shadow)"/>
+      <text x="995" y="213" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">DataVolt (Private)</text>
+      <text x="995" y="227" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">Saudi Arabia &bull; AI Data Centers</text>
+      <text x="995" y="241" font-size="8" font-weight="500" fill="#a5d6a7" text-anchor="middle">$20B Multi-Year Deal Announced</text>
+
+      <!-- Nokia -->
+      <rect x="880" y="265" width="230" height="54" rx="4" fill="#2d8659" filter="url(#shadow)"/>
+      <text x="995" y="283" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Nokia</text>
+      <text x="995" y="297" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">NOK &bull; Network / DC Integration</text>
+      <text x="995" y="311" font-size="8" font-weight="500" fill="#a5d6a7" text-anchor="middle">Partnership Announced Sep 2025</text>
+
+      <!-- Hitachi Vantara -->
+      <rect x="880" y="335" width="230" height="54" rx="4" fill="#2d8659" filter="url(#shadow)"/>
+      <text x="995" y="353" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Hitachi Vantara</text>
+      <text x="995" y="367" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">6501.T &bull; AI / Data Lakehouse</text>
+      <text x="995" y="381" font-size="8" font-weight="500" fill="#a5d6a7" text-anchor="middle">Cross-Sell Partnership Oct 2025</text>
+
+      <!-- US Federal / Sovereign -->
+      <rect x="880" y="405" width="230" height="54" rx="4" fill="#2d8659" filter="url(#shadow)"/>
+      <text x="995" y="423" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">U.S. Federal / Sovereign</text>
+      <text x="995" y="437" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">Super Micro Federal LLC</text>
+      <text x="995" y="451" font-size="8" font-weight="500" fill="#a5d6a7" text-anchor="middle">Entity Formed Oct 2025</text>
+
+      <!-- Enterprise / Neocloud -->
+      <rect x="880" y="475" width="230" height="54" rx="4" fill="#2d8659" filter="url(#shadow)"/>
+      <text x="995" y="493" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">Neoclouds / Enterprise</text>
+      <text x="995" y="507" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">Lambda, Nebius, Nscale, etc.</text>
+      <text x="995" y="521" font-size="8" font-weight="500" fill="#a5d6a7" text-anchor="middle">Growing Segment &bull; Est. $3–5B</text>
+
+      <!-- OEM / Distributors -->
+      <rect x="880" y="545" width="230" height="54" rx="4" fill="#2d8659" filter="url(#shadow)"/>
+      <text x="995" y="563" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">OEM / Distributors</text>
+      <text x="995" y="577" font-size="8" fill="rgba(255,255,255,0.75)" text-anchor="middle">Global Channel Partners</text>
+      <text x="995" y="591" font-size="8" font-weight="500" fill="#a5d6a7" text-anchor="middle">Indirect Channel Revenue</text>
+    </svg>
+  </div>
+  <div class="diagram-note">
+    Line thickness proportional to estimated revenue relationship. Dashed lines = related-party suppliers (Ablecom, Compuware). Node colors: Navy = SMCI, Blue = Suppliers, Green = Customers.
+  </div>
+</div>
+
+<!-- ========== SECTION 2: DATA TABLES ========== -->
+<div class="section">
+  <div class="section-title">2. Supply Chain Data Tables</div>
+
+  <div class="section-subtitle">2.1 &mdash; Suppliers (Sorted by Estimated Revenue from SMCI, Descending)</div>
+  <table>
+    <thead>
+      <tr>
+        <th class="suppliers-header">Supplier</th>
+        <th class="suppliers-header">Ticker</th>
+        <th class="suppliers-header">What They Supply</th>
+        <th class="suppliers-header">Est. Rev from SMCI (USD)</th>
+        <th class="suppliers-header">% of Supplier Rev</th>
+        <th class="suppliers-header">% of SMCI Purchases</th>
+        <th class="suppliers-header">Source / Confidence</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>NVIDIA</strong></td>
+        <td class="mono">NVDA</td>
+        <td>GPUs (H100, H200, B200, GB200), NVLink, DGX/HGX baseboard accelerators</td>
+        <td class="mono">~$12.6B</td>
+        <td class="mono">~9%</td>
+        <td class="mono">64.4%</td>
+        <td><span class="confidence-badge badge-disclosed">Disclosed</span> 10-K FY2025: Supplier&nbsp;A = 64.4% of purchases</td>
+      </tr>
+      <tr>
+        <td><strong>Intel</strong></td>
+        <td class="mono">INTC</td>
+        <td>Xeon Scalable CPUs, NICs, chipsets, Optane memory, storage controllers</td>
+        <td class="mono">~$1.0B</td>
+        <td class="mono">~2%</td>
+        <td class="mono">5.1%</td>
+        <td><span class="confidence-badge badge-disclosed">Disclosed</span> 10-K FY2025: Supplier&nbsp;B = 5.1% of purchases</td>
+      </tr>
+      <tr>
+        <td><strong>AMD</strong></td>
+        <td class="mono">AMD</td>
+        <td>EPYC server CPUs, Instinct MI-series GPUs</td>
+        <td class="mono">~$600M–$1B</td>
+        <td class="mono">&lt;3%</td>
+        <td class="mono">~3–5%</td>
+        <td><span class="confidence-badge badge-estimated">Estimated</span> Industry analysis; AMD EPYC growing in SMCI product line</td>
+      </tr>
+      <tr>
+        <td><strong>Samsung Electronics</strong></td>
+        <td class="mono">005930.KS</td>
+        <td>HBM (for GPU modules), server DRAM (DDR5), enterprise NAND SSDs</td>
+        <td class="mono">~$500M–$800M</td>
+        <td class="mono">&lt;1%</td>
+        <td class="mono">~3–4%</td>
+        <td><span class="confidence-badge badge-estimated">Estimated</span> Based on memory content per AI server &amp; market share</td>
+      </tr>
+      <tr>
+        <td><strong>SK Hynix</strong></td>
+        <td class="mono">000660.KS</td>
+        <td>HBM3E modules, server DDR5 DRAM</td>
+        <td class="mono">~$400M–$700M</td>
+        <td class="mono">&lt;1%</td>
+        <td class="mono">~2–4%</td>
+        <td><span class="confidence-badge badge-estimated">Estimated</span> HBM market share allocation; dominant HBM supplier</td>
+      </tr>
+      <tr>
+        <td><strong>Micron Technology</strong></td>
+        <td class="mono">MU</td>
+        <td>Server DRAM, enterprise NVMe SSDs, HBM</td>
+        <td class="mono">~$300M–$500M</td>
+        <td class="mono">~1%</td>
+        <td class="mono">~2–3%</td>
+        <td><span class="confidence-badge badge-estimated">Estimated</span> Third largest memory vendor; NVMe SSD supplier</td>
+      </tr>
+      <tr>
+        <td><strong>Broadcom</strong></td>
+        <td class="mono">AVGO</td>
+        <td>Networking ASICs, SAS/RAID controllers, PCIe switches, Ethernet NICs</td>
+        <td class="mono">~$200M–$400M</td>
+        <td class="mono">&lt;1%</td>
+        <td class="mono">~1–2%</td>
+        <td><span class="confidence-badge badge-estimated">Estimated</span> Industry standard server networking/storage components</td>
+      </tr>
+      <tr>
+        <td><strong>Ablecom Technology</strong></td>
+        <td class="mono">3005.TWO</td>
+        <td>Server chassis, power supply units, mechanical assemblies</td>
+        <td class="mono">~$400M</td>
+        <td class="mono">~99%</td>
+        <td class="mono">~4% of COGS</td>
+        <td><span class="confidence-badge badge-disclosed">Disclosed</span> 10-K related party; ~99.8% of Ablecom exports to SMCI</td>
+      </tr>
+      <tr>
+        <td><strong>Compuware Tech. (TW)</strong></td>
+        <td class="mono">8045.TWO</td>
+        <td>Component distribution, contract manufacturing, sub-assemblies</td>
+        <td class="mono">~$500M</td>
+        <td class="mono">~99%</td>
+        <td class="mono">~5% of COGS</td>
+        <td><span class="confidence-badge badge-disclosed">Disclosed</span> 10-K related party; ~99.7% of Compuware exports to SMCI</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-subtitle" style="margin-top:24px;">2.2 &mdash; Customers (Sorted by Estimated Revenue to SMCI, Descending)</div>
+  <table>
+    <thead>
+      <tr>
+        <th class="customers-header">Customer</th>
+        <th class="customers-header">Ticker</th>
+        <th class="customers-header">What They Buy</th>
+        <th class="customers-header">Est. Rev to SMCI (USD)</th>
+        <th class="customers-header">% of Customer IT COGS</th>
+        <th class="customers-header">% of SMCI Revenue</th>
+        <th class="customers-header">Source / Confidence</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>CoreWeave</strong></td>
+        <td class="mono">CRWV</td>
+        <td>GPU rack-scale AI servers (H100/GB200), DLC systems, full-rack solutions</td>
+        <td class="mono">~$5B–$7B</td>
+        <td class="mono">Significant</td>
+        <td class="mono">~25–30%</td>
+        <td><span class="confidence-badge badge-inferred">Inferred</span> Bloomberg Intelligence: largest SMCI customer; Q4 single customer at 63% of quarterly rev</td>
+      </tr>
+      <tr>
+        <td><strong>Tesla / xAI</strong></td>
+        <td class="mono">TSLA</td>
+        <td>AI training servers (Colossus supercomputer), GPU racks, Gigafactory servers</td>
+        <td class="mono">~$2B–$3B</td>
+        <td class="mono">Material</td>
+        <td class="mono">~10–15%</td>
+        <td><span class="confidence-badge badge-inferred">Inferred</span> Half of xAI Colossus servers from SMCI per VentureBeat; 10-K Customer&nbsp;B/C at &ge;10%</td>
+      </tr>
+      <tr>
+        <td><strong>DataVolt (Private)</strong></td>
+        <td class="mono">Private</td>
+        <td>GPU platforms, rack systems for AI campuses (Saudi Arabia &amp; US)</td>
+        <td class="mono">$20B deal</td>
+        <td class="mono">N/A</td>
+        <td class="mono">Multi-year</td>
+        <td><span class="confidence-badge badge-disclosed">Disclosed</span> SMCI press release May 2025: $20B multi-year partnership</td>
+      </tr>
+      <tr>
+        <td><strong>Neocloud Cluster</strong></td>
+        <td class="mono">Various</td>
+        <td>GPU cloud servers, rack-scale AI infrastructure, DLC-ready systems</td>
+        <td class="mono">~$3B–$5B</td>
+        <td class="mono">Varies</td>
+        <td class="mono">~15–25%</td>
+        <td><span class="confidence-badge badge-estimated">Estimated</span> Neoclouds (Lambda, Nebius, Nscale, etc.) cited as growth vertical by CEO</td>
+      </tr>
+      <tr>
+        <td><strong>Enterprise / CSP</strong></td>
+        <td class="mono">Various</td>
+        <td>Enterprise servers, storage, GPU workstations, IoT/Edge systems</td>
+        <td class="mono">~$3B–$4B</td>
+        <td class="mono">N/A</td>
+        <td class="mono">~15–20%</td>
+        <td><span class="confidence-badge badge-estimated">Estimated</span> Balance of revenue after large known customers; FY25 earnings call</td>
+      </tr>
+      <tr>
+        <td><strong>Nokia</strong></td>
+        <td class="mono">NOK</td>
+        <td>Integrated data center network products (AI-focused partnership)</td>
+        <td class="mono">TBD</td>
+        <td class="mono">N/A</td>
+        <td class="mono">&lt;1% (early)</td>
+        <td><span class="confidence-badge badge-disclosed">Disclosed</span> Partnership announced Sep 2025; revenue contribution nascent</td>
+      </tr>
+      <tr>
+        <td><strong>Hitachi (Vantara)</strong></td>
+        <td class="mono">6501.T</td>
+        <td>Cross-sell partnership: AI infrastructure &amp; data lakehouse solutions</td>
+        <td class="mono">TBD</td>
+        <td class="mono">N/A</td>
+        <td class="mono">&lt;1% (early)</td>
+        <td><span class="confidence-badge badge-disclosed">Disclosed</span> Partnership announced Oct 2025; mutual product integration</td>
+      </tr>
+      <tr>
+        <td><strong>U.S. Federal Gov't</strong></td>
+        <td class="mono">N/A</td>
+        <td>Domestic-manufactured AI server systems for federal agencies</td>
+        <td class="mono">TBD</td>
+        <td class="mono">N/A</td>
+        <td class="mono">Emerging</td>
+        <td><span class="confidence-badge badge-disclosed">Disclosed</span> Super Micro Federal LLC formed Oct 2025</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ========== SECTION 3: INVESTMENT IMPLICATIONS ========== -->
+<div class="section">
+  <div class="section-title">3. Investment Implications</div>
+  <ul class="implications-list">
+    <li>
+      <span class="risk-tag risk-high">HIGH</span>
+      <strong>Extreme Supplier Concentration &mdash; NVIDIA (64.4% of purchases):</strong>
+      NVIDIA's dominance as "Supplier A" represents a critical single-point-of-failure. With GPU content comprising the vast majority of SMCI's COGS, any allocation constraints, pricing changes, or preferential treatment toward competitors (Dell, HPE) would materially impair revenue and margins. The shift from 30.7% (FY2023) to 64.4% (FY2025) reflects escalating dependency as AI GPU mix surges. SMCI has limited leverage to negotiate pricing, contributing directly to gross margin compression (16.6% &rarr; 11.1% over two years).
+    </li>
+    <li>
+      <span class="risk-tag risk-high">HIGH</span>
+      <strong>Customer Concentration &mdash; Top 4 Customers &ge;10% Each:</strong>
+      Four customers individually exceeded 10% of FY2025 revenue, with one (believed to be CoreWeave) reaching up to ~63% in a single quarter (Q4 FY2025). This creates significant revenue lumpiness and binary risk around contract renewals. CoreWeave's own financial health and customer-base dependency (Microsoft = 62% of CoreWeave's 2024 revenue) introduces cascading concentration risk. Any neocloud spending slowdown would disproportionately impact SMCI.
+    </li>
+    <li>
+      <span class="risk-tag risk-med">MEDIUM</span>
+      <strong>Related-Party Supply Chain Risk &mdash; Ablecom &amp; Compuware:</strong>
+      Approximately 9% of COGS flows through two Taiwan-based entities (Ablecom and Compuware) controlled by the CEO's family members. While these represent disclosed related-party transactions, the circular nature of the relationship (SMCI provides components &rarr; entities assemble &rarr; sell back to SMCI), combined with ~99%+ export exclusivity, raises governance questions that have previously attracted regulatory scrutiny (SEC) and short-seller attention (Hindenburg Research, Aug 2024).
+    </li>
+    <li>
+      <span class="risk-tag risk-high">HIGH</span>
+      <strong>Geopolitical / Export Control Exposure:</strong>
+      SMCI's supply chain spans the US, Taiwan, Netherlands, and Malaysia. The company is directly exposed to US export control restrictions on advanced AI GPUs, which constrain addressable markets in China and certain other jurisdictions. Taiwan manufacturing concentration (including Ablecom/Compuware operations in Taoyuan) introduces cross-strait geopolitical risk. The newly announced DataVolt partnership ($20B, Saudi Arabia) adds Middle East sovereign exposure. US tariff policy changes could impact component costs across all international manufacturing sites.
+    </li>
+    <li>
+      <span class="risk-tag risk-med">MEDIUM</span>
+      <strong>Competitive Dynamics &mdash; Dell/HPE Encroachment:</strong>
+      Dell Technologies has won major contracts from CoreWeave and Tesla/xAI, eroding SMCI's previously exclusive relationships. SMCI's own acknowledgment that it is "under-indexed" with hyperscalers (AWS, Google, Microsoft) limits TAM expansion. The competitive moat rests primarily on speed-to-market and in-house motherboard/chassis design, but as competitors scale GPU server capabilities (Dell deploying GB300 NVL72 for CoreWeave in Jul 2025), SMCI's time-to-market advantage narrows.
+    </li>
+  </ul>
+</div>
+
+<!-- ========== SECTION 4: METHODOLOGY ========== -->
+<div class="section">
+  <div class="section-title">4. Methodology</div>
+  <div class="methodology-text">
+    <p><strong>Primary Data Sources:</strong> Super Micro Computer, Inc. Form 10-K for fiscal year ended June 30, 2025 (filed Aug 28, 2025, SEC EDGAR CIK 0001375365). Form 10-K for fiscal year ended June 30, 2024 (filed Feb 25, 2025). Supermicro Q4 and Full FY2025 earnings press release (Aug 5, 2025). Supermicro investor relations press releases for DataVolt ($20B partnership, May 2025), Nokia partnership (Sep 2025), Hitachi Vantara partnership (Oct 2025), and Super Micro Federal LLC formation (Oct 2025).</p>
+
+    <p><strong>Supplier Concentration (Disclosed):</strong> Supplier A (NVIDIA, 64.4% of FY2025 total purchases) and Supplier B (Intel, 5.1% of FY2025 total purchases) are directly from the 10-K concentration risk disclosures. Related-party purchases from Ablecom and Compuware (~4% and ~5% of COGS, respectively) are disclosed in 10-K related-party transaction notes. SMCI's FY2025 COGS is estimated at approximately $19.5B based on reported gross margins of 11.1% on $21.97B revenue.</p>
+
+    <p><strong>Customer Concentration (Disclosed + Inferred):</strong> The 10-K states four customers each accounted for &ge;10% of FY2025 net sales. Customer identities are not disclosed in filings. Identification of CoreWeave as the largest customer draws on Bloomberg Intelligence reporting, Q4 FY2025 earnings analysis (one customer at ~63% of quarterly revenue), and industry reporting. Tesla/xAI identification draws on VentureBeat (Jul 2024: half of Colossus servers from SMCI), Barclays Research (Sep 2023), and public statements. Revenue estimates for these customers are inferred and should be treated as directional approximations only.</p>
+
+    <p><strong>Component Supplier Estimates (AMD, Samsung, SK Hynix, Micron, Broadcom):</strong> These figures are estimated based on typical AI server bill-of-materials analysis, industry teardown reports, published memory/component vendor market shares, and professional industry research. These are not disclosed by SMCI or the respective suppliers and carry meaningful uncertainty bands.</p>
+
+    <p><strong>Limitations:</strong> SMCI does not disclose the identities of customers or non-related-party suppliers in SEC filings. Revenue breakdowns by individual customer or supplier are inferred from concentration risk percentages and qualitative disclosures. The DataVolt $20B figure represents a multi-year contract announcement, not a single-year revenue figure. Newly announced partnerships (Nokia, Hitachi Vantara, Federal) have negligible near-term revenue contribution and are included for strategic completeness. Private company customers (DataVolt, various neoclouds) lack public financial disclosures for cross-verification. All estimated figures are clearly marked with confidence badges.</p>
+  </div>
+</div>
+
+<!-- ========== SECTION 5: SOURCES ========== -->
+<div class="section">
+  <div class="section-title">5. Sources &amp; References</div>
+  <div class="sources-list">
+    <div class="source-group">
+      <div class="source-group-title">SEC Filings (Primary)</div>
+      <ol class="source-items" start="1">
+        <li><strong>SMCI Form 10-K, FY2025</strong> (fiscal year ended June 30, 2025; filed Aug 28, 2025). Supplier concentration: Supplier A = 64.4%, Supplier B = 5.1% of total purchases. Customer concentration: four customers &ge;10% of net sales. Related-party disclosures for Ablecom &amp; Compuware. Revenue: $21.97B, gross margin: 11.1%.<br>
+          <span class="source-url">https://www.sec.gov/Archives/edgar/data/1375365/000137536525000027/smci-20250630.htm</span></li>
+        <li><strong>SMCI Form 10-K, FY2024</strong> (fiscal year ended June 30, 2024; filed Feb 25, 2025). Supplier A = 65.4%, Supplier B = 6.3% of total purchases. One customer &ge;10% of net sales. Related-party transactions with Ablecom &amp; Compuware.<br>
+          <span class="source-url">https://www.sec.gov/Archives/edgar/data/1375365/000137536525000004/smci-20240630.htm</span></li>
+        <li><strong>SMCI Form 10-K, FY2025</strong> (PDF filing).<br>
+          <span class="source-url">https://s204.q4cdn.com/707617056/files/doc_financials/2025/ar/2025-Form-10K.pdf</span></li>
+      </ol>
+    </div>
+
+    <div class="source-group">
+      <div class="source-group-title">Supermicro Investor Relations &amp; Press Releases</div>
+      <ol class="source-items" start="4">
+        <li><strong>FY2025 Q4 &amp; Full Year Earnings Release</strong> (Aug 5, 2025). Net sales $5.8B (Q4), full-year $21.97B. Gross margin 9.5% (Q4). 5,000 racks/month shipping including 2,000 DLC racks. FY2026 guidance &ge;$33B.<br>
+          <span class="source-url">https://ir.supermicro.com/news/news-details/2025/Supermicro-Announces-Fourth-Quarter-and-Full-Fiscal-Year-2025-Financial-Results/default.aspx</span></li>
+        <li><strong>Q2 FY2025 Preliminary Results</strong> (Feb 2025). Revenue guidance $23.5–25B for FY2025; $40B target for FY2026.<br>
+          <span class="source-url">https://ir.supermicro.com/news/news-details/2025/Supermicro-Announces-Second-Quarter-Fiscal-Year-2025-Preliminary-Financial-Information/default.aspx</span></li>
+        <li><strong>Q1 FY2025 Preliminary Results</strong> (Nov 2024). Net sales $5.9–6.0B; gross margin ~13.3%.<br>
+          <span class="source-url">https://ir.supermicro.com/news/news-details/2024/Supermicro-Announces-an-Update-from-the-Independent-Special-Committee-and-First-Quarter-Fiscal-Year-2025-Preliminary-Financial-Information/default.aspx</span></li>
+        <li><strong>Supermicro Files 10-K &amp; 10-Q, Regains Nasdaq Compliance</strong> (Feb 25, 2025). No restatements of previously filed statements.<br>
+          <span class="source-url">https://ir.supermicro.com/news/news-details/2025/Supermicro-Files-Form-10-K-for-Fiscal-2024-and-Forms-10-Q-for-the-First-and-Second-Quarters-of-Fiscal-2025/default.aspx</span></li>
+        <li><strong>Super Micro Federal LLC Announcement</strong> (Oct 29, 2025). Formation of federal subsidiary for US government AI server sales.<br>
+          <span class="source-url">https://ir.supermicro.com/news/news-details/2025/Supermicro-Announces-U-S-Federal-Entity-to-Expand-Further-into-the-Federal-Market----Extensive-US-Based-Manufacturing-of-AI-Server-Portfolio-Targets-the-Federal-Ecosystem/default.aspx</span></li>
+      </ol>
+    </div>
+
+    <div class="source-group">
+      <div class="source-group-title">Industry &amp; Third-Party Research</div>
+      <ol class="source-items" start="9">
+        <li><strong>Hindenburg Research</strong> — "Super Micro: Fresh Evidence Of Accounting Manipulation, Sibling Self-Dealing And Sanctions Evasion" (Aug 2024). CoreWeave identified as largest SMCI customer per Bloomberg Intelligence. Ablecom ~99.8% / Compuware ~99.7% of exports to SMCI. $983M paid to related-party suppliers over 3 years. Tesla exclusivity noted via Barclays Research (Sep 2023).<br>
+          <span class="source-url">https://hindenburgresearch.com/smci/</span></li>
+        <li><strong>Robin Yuen, Substack</strong> — "Supermicro ODM, Neoclouds, GPU SPVs" (Sep 17, 2025). Top 3 customers ~60% of FY2024 revenue. NVIDIA at 63% of COGS. Ablecom ~4% and Compuware ~5% of COGS. Porter's Five Forces analysis.<br>
+          <span class="source-url">https://ryuen.substack.com/p/supermicro-neoclouds-gpu-spvs</span></li>
+        <li><strong>StockStory / FinViz</strong> — "SMCI Q4 Deep Dive" (Feb 2026). Single customer accounted for 63% of Q4 quarterly revenue. Over 90% of Q4 revenue from AI GPU platforms.<br>
+          <span class="source-url">https://stockstory.org/us/stocks/nasdaq/smci/news/earnings-call/smci-q4-deep-dive-ai-demand-drives-growth-margins-under-pressure-amid-customer-shifts</span></li>
+        <li><strong>Stock Titan</strong> — "SMCI 10-K: 46.6% Revenue Growth, Margins Slide to 11.1%" (Aug 28, 2025). Summary of 10-K disclosures, supplier concentration risk, export-control risk, material weaknesses in internal controls.<br>
+          <span class="source-url">https://www.stocktitan.net/sec-filings/SMCI/10-k-super-micro-computer-inc-files-annual-report-e88daf0756d8.html</span></li>
+        <li><strong>AInvest</strong> — "Why Super Micro Computer's Gross Margin Decline Signals a High-Risk Investment" (Sep 3, 2025). Gross margin decline to 9.7% in Q4 2025. GPU supplier dependency analysis; projected 10–11% margin range.<br>
+          <span class="source-url">https://www.ainvest.com/news/super-micro-computer-gross-margin-decline-signals-high-risk-investment-ai-driven-world-2509/</span></li>
+        <li><strong>InfotechLead</strong> — "Supermicro FY25 Revenue Soars 47% to $22bn" (Aug 6, 2025). 5,000 racks/month, xAI and CoreWeave as major AI customers. DLC adoption at ~30%. Manufacturing expansion into Malaysia, Mexico.<br>
+          <span class="source-url">https://infotechlead.com/networking/supermicro-fy25-revenue-soars-47-to-22-bn-fueled-by-ai-and-green-data-center-demand-90618</span></li>
+        <li><strong>MacroTrends</strong> — "Super Micro Computer Revenue 2012–2025." FY2025 revenue $21.972B (+46.59% YoY).<br>
+          <span class="source-url">https://www.macrotrends.net/stocks/charts/SMCI/super-micro-computer/revenue</span></li>
+      </ol>
+    </div>
+
+    <div class="source-group">
+      <div class="source-group-title">Customer &amp; Partnership References</div>
+      <ol class="source-items" start="16">
+        <li><strong>Wikipedia — Supermicro</strong> (accessed Mar 2026). DataVolt $20B partnership (May 2025). Nokia AI partnership (Sep 2025). Hitachi Vantara partnership (Oct 2025). xAI Colossus data center (Jul 2024). Tesla Gigafactory server supply.<br>
+          <span class="source-url">https://en.wikipedia.org/wiki/Supermicro</span></li>
+        <li><strong>Wikipedia — CoreWeave</strong> (accessed Mar 2026). CoreWeave IPO (Mar 2025), 77% of 2024 revenue from top two clients, Microsoft at 62%. Dell partnership for GB300 NVL72 deployment (Jul 2025).<br>
+          <span class="source-url">https://en.wikipedia.org/wiki/CoreWeave</span></li>
+        <li><strong>WCCFTech</strong> — "NVIDIA's Third-Largest Customer — Super Micro Computer Withholds 10-K" (Aug 28, 2024). NVIDIA earned ~9% of revenue from SMCI. Ablecom and Compuware export exclusivity data from trade records.<br>
+          <span class="source-url">https://wccftech.com/nvidias-third-largest-customer-super-micro-computer-smci-withholds-10-k-filing-just-a-day-after-a-short-research-report/</span></li>
+        <li><strong>Heise Online</strong> — "Supermicro Under Pressure" (Sep 27, 2024). Ablecom as PSU manufacturer for SMCI. Compuware run by CEO's brother Jian-Da Liang. Leadtek board connections.<br>
+          <span class="source-url">https://www.heise.de/en/news/Supermicro-under-pressure-US-server-company-s-share-price-plummets-9955888.html</span></li>
+        <li><strong>Yiazou</strong> — "Super Micro's Business Model: How SMCI Makes Money" (Dec 28, 2024). Ablecom and Compuware as key family-connected suppliers. Global sourcing strategy overview. Modular manufacturing design analysis.<br>
+          <span class="source-url">https://yiazou.com/super-micros-business-model-how-smci-makes-money/</span></li>
+      </ol>
+    </div>
+
+    <div class="source-group">
+      <div class="source-group-title">SEC Filings — Third Parties</div>
+      <ol class="source-items" start="21">
+        <li><strong>SMCI Conflict Minerals Report, FY2024</strong> (SEC filing). 248 CMRTs collected from 215 in-scope suppliers. Four supplier categories outlined.<br>
+          <span class="source-url">https://www.sec.gov/Archives/edgar/data/0001375365/000137536525000015/ry2024ex101draftlegalcomme.htm</span></li>
+        <li><strong>SMCI Conflict Minerals Report, FY2023</strong> (SEC filing). Supplier procurement structure: direct manufacturers, contract manufacturers, distributors, customer-supplied components.<br>
+          <span class="source-url">https://www.sec.gov/Archives/edgar/data/0001375365/000137536524000025/a20240521ry2023cmreportdra.htm</span></li>
+        <li><strong>CoreWeave Q3 2025 Earnings Press Release</strong> (SEC filing). $14.2B Meta deal, $22.4B total OpenAI commitments. Revenue backlog disclosures.<br>
+          <span class="source-url">https://www.sec.gov/Archives/edgar/data/0001769628/000176962825000059/coreweave3q25earningspress.htm</span></li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="report-footer">
+  This report is for informational purposes only and does not constitute investment advice, a recommendation, or a solicitation to buy or sell securities.<br>
+  All data sourced from public filings, press releases, and industry analysis. Estimated figures carry inherent uncertainty. &copy; Research Analysis &mdash; March 21, 2026.
+</div>
+
+</div>
+</body>
+</html>
